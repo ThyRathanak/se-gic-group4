@@ -8,13 +8,24 @@ Do not fix them yet: write down the class, what you expected and what happened. 
 
 -
 
+
 ## Task 3: the strict-stubs failure
 
-Paste the `UnnecessaryStubbingException` message here, then say how you fixed the test.
+The test initially failed with the following UnnecessaryStubbingException:
 
 ```text
+org.mockito.exceptions.misusing.UnnecessaryStubbingException:
 
+Unnecessary stubbings detected.
+Clean & maintainable test code requires zero unnecessary code.
+Following stubbings are unnecessary (click to navigate to relevant line of code):
+1. -> at edu.itc.shop.service.ProductServiceTest.strictStubsDemo(ProductServiceTest.java:135)
+Please remove unnecessary stubbings or use 'lenient' strictness.
+More info: javadoc for UnnecessaryStubbingException class.
 ```
+
+**Fix:** Removed the unused Mockito stub from strictStubsDemo(). The test now contains only a meaningful assertion, eliminating the unnecessary stubbing.
+
 
 ## Task 4: how long do the tests take?
 
