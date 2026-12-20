@@ -1,154 +1,408 @@
-# shop-tests
+# Shop Tests – Lab 06: Testing in Java Web Applications
 
-The starter project of **Lab-06: Testing in Java Web Applications (JUnit, Mockito)**.
+**Course:** Software Engineering  
+**Project:** Shop Tests  
+**Topic:** JUnit 6, Mockito and Spring Boot Testing  
+**Student Group:** Group 4
+**Institution:** Institute of Technology of Cambodia (ITC)
 
-It is a small shop application with unit and Spring test-slice coverage. The tests live under
-`src/test/java`; shared test configuration and SQL/CSV fixtures live under `src/test/resources`.
+---
 
-> CI: [GitHub Actions workflow](https://github.com/ThyRathanak/se-gic-group4/actions/workflows/ci.yml)
+## 1. Project Overview
 
-## What you need
+This project is a small Shop REST API application developed with Spring Boot 4.1.1.
 
-| Tool   | Version | Check with |
-|--------|---------|------------|
-| JDK    | 25      | `java -version` |
-| Maven  | 3.9     | not needed, the project brings `./mvnw` |
-| Git    | any     | `git --version` |
-| Docker | any     | `docker version`, needed for Task 5 only |
+The main objective of this lab is to learn and practise different testing techniques in Java web applications using JUnit 6, Mockito, Spring Boot Test, and Testcontainers.
 
-## First steps
+The project includes unit tests, parameterized tests, Mockito tests, Spring test-slice tests, and integration tests.
+
+### Technologies Used
+
+| Technology | Version / Purpose |
+|---|---|
+| Java JDK | 25 |
+| Spring Boot | 4.1.1 |
+| Maven | 3.9+ |
+| JUnit | 6.1.3 |
+| Mockito | 5.23.0 |
+| AssertJ | Testing assertions |
+| H2 Database | In-memory testing |
+| PostgreSQL | Integration testing |
+| Testcontainers | PostgreSQL container testing |
+| JaCoCo | Code coverage |
+| GitHub Actions | Continuous Integration |
+| Playwright | End-to-end testing |
+
+## 2. Requirements
+
+Before running the project, make sure the following tools are installed:
+
+- JDK 25
+- Git
+- Docker Desktop (required for PostgreSQL Testcontainers tests)
+- Maven Wrapper (included in the project)
+
+Check your Java installation:
 
 ```bash
-unzip shop-tests.zip && cd shop-tests
-chmod +x mvnw                    # macOS and Linux only: a zip file loses the "executable" flag
-git init && git add . && git commit -m "starter"
-
-./mvnw -q verify                 # BUILD SUCCESS, there are no tests yet
-./mvnw spring-boot:run           # the application on http://localhost:8080
+java -version
 ```
 
-On Windows type `mvnw` or `.\mvnw` instead of `./mvnw`.
+Check Git:
 
-## Try the application
+```bash
+git --version
+```
 
-`./mvnw spring-boot:run` starts the **dev** profile. It needs no database and no other server:
+Check Docker:
 
-- the data is in an in-memory H2 database and is gone when you stop the application;
-- three demo products exist: `KB-01`, `MS-01`, `CB-01`;
-- the application answers its own price requests (every new product costs 49.90);
-- the log shows two demo tokens, one for the user `alice` and one for the administrator `admin`.
+```bash
+docker version
+```
 
-Every URL under `/api` needs a token. Copy one from the log:
+## 3. Project Structure
 
 ```text
-Demo token, user alice (ROLE_USER):  eyJhbGciOiJIUzI1NiJ9...
-Demo token, user admin (ROLE_ADMIN): eyJhbGciOiJIUzI1NiJ9...
+shop-tests/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── src/
+│   ├── main/
+│   │   ├── java/edu/itc/shop/
+│   │   │   ├── domain/
+│   │   │   ├── service/
+│   │   │   ├── repository/
+│   │   │   ├── web/
+│   │   │   ├── security/
+│   │   │   └── util/
+│   │   └── resources/
+│   └── test/
+│       ├── java/edu/itc/shop/
+│       │   ├── domain/
+│       │   ├── service/
+│       │   ├── repository/
+│       │   ├── web/
+│       │   ├── security/
+│       │   └── testing/
+│       └── resources/
+│           ├── application-test.yml
+│           └── fixtures/
+│               ├── tax-rates.csv
+│               └── products.sql
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+├── NOTES.md
+└── README.md
 ```
+
+## 4. Running the Application
+
+First, clone the repository:
 
 ```bash
-TOKEN=eyJhbGciOiJIUzI1NiJ9...        # paste the whole token
-
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/products
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/products?q=key"
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/products/1
-
-# these two need the admin token
-curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-     -d '{"sku":"HS-01","name":"Headset"}' http://localhost:8080/api/products
-curl -X PATCH -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/products/1/stock?delta=-2"
+git clone <your-repository-url>
+cd shop-tests
 ```
 
-The product page needs no token: <http://localhost:8080/products/KB-01>
+Build the project:
 
-## The REST API
+**Windows PowerShell:**
 
-| Request | Who | Answer |
-|---------|-----|--------|
-| `GET /api/products` | any user | `200`, all products |
-| `GET /api/products?q=key` | any user | `200`, products whose name contains `key` |
-| `GET /api/products/{id}` | any user | `200`, or `404` |
-| `POST /api/products` with `{"sku": "...", "name": "..."}` | ADMIN | `201` and a `Location` header, or `400`, `409` (SKU exists), `503` (no price) |
-| `PATCH /api/products/{id}/stock?delta=-2` | ADMIN | `200`, or `404`, `409` (not enough stock) |
-| `GET /products/{sku}` | everybody | the HTML product page, or `404` |
-
-A product looks like this:
-
-```json
-{"id": 1, "sku": "KB-01", "name": "Mechanical Keyboard", "priceCents": 4990, "stock": 5}
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-Every error is a problem detail (`application/problem+json`):
+**Linux/macOS:**
 
-```json
-{"status": 404, "title": "Not Found", "detail": "Product 999 not found", "instance": "/api/products/999"}
+```bash
+./mvnw clean verify
 ```
 
-Without a token the answer is `401`; with a token that lacks the role ADMIN, `POST` and `PATCH` answer `403`.
+Start the application:
 
-## The code
+```powershell
+.\mvnw.cmd spring-boot:run
+```
 
-Read it before you test it. Every class is small, and its Javadoc states the rules it must follow.
+The application runs at:
 
 ```text
-edu.itc.shop
-├── ShopApplication            starts the application; the beans Clock, TaxTable, MoneyFormatter; the dev profile
-├── domain/      Money, Percent, Product (JPA entity, table "product"), OrderStatus
-├── service/     PricingService, TaxTable, PriceLine      VAT and discounts
-│                IdGenerator                              order numbers
-│                PriceClient                              calls the external price API
-│                ProductService                           create, get, search, restock
-│                ProductNotFoundException, InsufficientStockException, PriceUnavailableException
-├── repository/  ProductRepository                        Spring Data JPA
-├── web/         ProductController (/api/products), ApiExceptionHandler, dto/ ProductDto, CreateProduct
-│                ProductPageController (/products/{sku})  the HTML page of the challenge's end-to-end test
-├── security/    SecurityConfig, JwtFilter, JwtService, JwtClaims
-└── util/        MoneyFormatter
+http://localhost:8080
 ```
 
-`JwtException` is the class of the JWT library: `io.jsonwebtoken.JwtException`.
+The application uses an in-memory H2 database in the development profile.
 
-## Settings
+Three demo products are available:
 
-| Property | Meaning | Where the value comes from |
-|----------|---------|----------------------------|
-| `spring.datasource.*` | the database: PostgreSQL in production | environment `SHOP_DB_URL`, `SHOP_DB_USER`, `SHOP_DB_PASSWORD` |
-| `shop.jwt.secret` | signs the tokens, at least 32 bytes | environment `SHOP_JWT_SECRET` |
-| `shop.jwt.ttl` | how long a token is valid | `1h` |
-| `shop.price-api.base-url` | the external price API | environment `SHOP_PRICE_API_URL` |
+| SKU | Product |
+|---|---|
+| KB-01 | Mechanical Keyboard |
+| MS-01 | Mouse |
+| CB-01 | Coffee Beans |
 
-- `src/main/resources/application.yml` holds the real settings and no secret.
-- `src/main/resources/application-dev.yml` is the dev profile of `./mvnw spring-boot:run`.
-- `src/test/resources/application-test.yml` configures the in-memory H2 database and test-only service settings.
+## 5. REST API Endpoints
 
-## Notes for the tests (Spring Boot 4)
+The application provides the following REST API endpoints:
 
-Spring Boot 4 moved the test support into new packages. These imports are the ones that work here:
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/api/products` | Get all products | USER |
+| GET | `/api/products?q=key` | Search products | USER |
+| GET | `/api/products/{id}` | Get product by ID | USER |
+| POST | `/api/products` | Create a product | ADMIN |
+| PATCH | `/api/products/{id}/stock?delta=-2` | Update product stock | ADMIN |
+| GET | `/products/{sku}` | View product HTML page | Public |
 
-| You use | Import |
-|---------|--------|
-| `@WebMvcTest` | `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest` |
-| `@DataJpaTest` | `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest` |
-| `TestEntityManager` | `org.springframework.boot.jpa.test.autoconfigure.TestEntityManager` |
-| `@RestClientTest` | `org.springframework.boot.restclient.test.autoconfigure.RestClientTest` |
-| `TestRestTemplate` | `org.springframework.boot.resttestclient.TestRestTemplate` |
-| `@AutoConfigureTestRestTemplate` | `org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate` |
-| `@MockitoBean` | `org.springframework.test.context.bean.override.mockito.MockitoBean` |
-| `@ServiceConnection` | `org.springframework.boot.testcontainers.service.connection.ServiceConnection` |
+### Authentication
 
-Three things that are easy to miss:
+The API uses JWT authentication.
 
-- A `@SpringBootTest` only has a `TestRestTemplate` bean when the class also carries
-  `@AutoConfigureTestRestTemplate`.
-- `@WebMvcTest` does not load `SecurityConfig`. When a test needs the real rules (roles, no CSRF), add
-  `@Import(SecurityConfig.class)` **and** a `@MockitoBean JwtService`, because the security chain needs one.
-- `./mvnw test -Dtest='edu.itc.shop.regression.**'` runs every test of one package (two stars).
+A valid JWT token must be included in the request header:
 
-## Running the tests
+```http
+Authorization: Bearer YOUR_TOKEN
+```
+
+There are two demo roles:
+
+- `ROLE_USER`: Can view and search products.
+- `ROLE_ADMIN`: Can view, create, and update products.
+
+## 6. Testing Implementation
+
+This lab contains five main testing tasks.
+
+### Task 1: Unit Testing with JUnit 6
+
+Test the Money and PricingService classes.
+
+Testing techniques:
+
+- `@Test`
+- `@Nested`
+- `@BeforeAll`
+- `@BeforeEach`
+- `@AfterEach`
+- `@DisplayName`
+- `assertAll()`
+- `assertThrows()`
+- AssertJ assertions
+
+### Task 2: Parameterized and Repeated Tests
+
+Test tax rates, discounts, product validation, order statuses, and ID generation.
+
+Testing techniques:
+
+- `@ParameterizedTest`
+- `@CsvSource`
+- `@CsvFileSource`
+- `@MethodSource`
+- `@EnumSource`
+- `@NullAndEmptySource`
+- `@ValueSource`
+- `@RepeatedTest`
+
+The IdGenerator test checks the format and uniqueness of 200 generated order IDs.
+
+### Task 3: Mockito Unit Testing
+
+Test ProductService independently by mocking its dependencies.
+
+Testing techniques:
+
+- `@Mock`
+- `@Captor`
+- `@Spy`
+- `MockitoExtension`
+- `ArgumentCaptor`
+- `InOrder`
+- `thenReturn()`
+- `thenAnswer()`
+- `thenThrow()`
+- `verify()`
+- `verifyNoInteractions()`
+
+ProductBuilder and Products are used to create reusable test objects.
+
+### Task 4: Spring Boot Test Slices
+
+Test individual Spring application layers.
+
+**Controller testing:**
+
+- `@WebMvcTest`
+- `MockMvcTester`
+- `@MockitoBean`
+- HTTP status validation
+- Authentication and authorization
+- Problem detail responses
+
+**Repository testing:**
+
+- `@DataJpaTest`
+- `TestEntityManager`
+- `@Sql`
+- Derived query testing
+- Unique constraint validation
+
+**Security testing:**
+
+- JWT authentication
+- Invalid or expired token
+- User authorization
+- HTTP 401 and 403 responses
+
+### Task 5: Integration Testing, Coverage and CI
+
+Test the application with real application components.
+
+Testing techniques:
+
+- `@SpringBootTest`
+- `TestRestTemplate`
+- Random HTTP port
+- Testcontainers
+- PostgreSQL
+- `@ServiceConnection`
+- `@RestClientTest`
+- `MockRestServiceServer`
+
+JaCoCo is configured to enforce a minimum of **80% line coverage**.
+
+GitHub Actions automatically runs the test suite when code is pushed or a pull request is created.
+
+## 7. Running Tests
+
+Run all unit and Spring slice tests:
+
+```powershell
+.\mvnw.cmd test
+```
+
+Run one specific test class:
+
+```powershell
+.\mvnw.cmd test -Dtest=MoneyTest
+```
+
+Run parameterized tests:
+
+```powershell
+.\mvnw.cmd test "-Dtest=*ParamTest,IdGeneratorTest"
+```
+
+Run the complete verification process, including integration tests and the coverage gate:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+**Note:** Docker must be running for the PostgreSQL Testcontainers integration test. When Docker is unavailable, the PostgreSQL integration test is configured to be skipped.
+
+## 8. End-to-End Testing
+
+The challenge includes a Playwright end-to-end test.
+
+The purpose of E2E testing is to verify the complete user workflow through the application interface.
+
+After implementing the Playwright test, document the installation and execution commands here.
+
+Example command structure:
 
 ```bash
-./mvnw test                      # unit and slice tests (Surefire)
-./mvnw verify                    # after Task 5: also the *IT classes (Failsafe) and the coverage gate
-./mvnw test -Dtest=MoneyTest     # one class
+npm install
+npx playwright install
+npx playwright test
 ```
 
-Describe here how to run your end-to-end test when you do the challenge.
+The exact commands and test configuration should match the Playwright setup in the project.
+
+## 9. Code Coverage
+
+JaCoCo measures the percentage of executed Java source code during testing.
+
+The minimum required line coverage is:
+
+```text
+80%
+```
+
+After running:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+Open the coverage report:
+
+```text
+target/site/jacoco/index.html
+```
+
+The report provides information about:
+
+- Instruction coverage
+- Branch coverage
+- Line coverage
+- Method coverage
+- Class coverage
+
+## 10. Continuous Integration (GitHub Actions)
+
+The project uses GitHub Actions to automatically build and test the application.
+
+Workflow file:
+
+```text
+.github/workflows/ci.yml
+```
+
+The CI workflow runs when:
+
+- Code is pushed to the configured branches.
+- A pull request is created.
+
+The workflow performs the following steps:
+
+1. Checks out the repository.
+2. Sets up JDK 25.
+3. Runs Maven verification.
+4. Executes unit and integration tests.
+5. Checks the JaCoCo coverage requirement.
+6. Uploads test and coverage reports as artifacts.
+
+CI workflow:
+
+[View GitHub Actions](https://github.com/ThyRathanak/se-gic-group4/actions/workflows/ci.yml)
+
+## 11. Expected Results
+
+After completing the lab, the expected result is:
+
+- All unit tests pass.
+- All parameterized and repeated tests pass.
+- Mockito service tests pass.
+- Spring controller, repository, and security tests pass.
+- Integration tests pass when Docker is available.
+- PostgreSQL tests are skipped when Docker is unavailable.
+- JaCoCo achieves at least 80% line coverage.
+- GitHub Actions completes successfully.
+
+## 12. Conclusion
+
+Through this lab, I practised different testing techniques used in Java web application development.
+
+I learned how to write unit tests using JUnit 6, isolate service dependencies using Mockito, test Spring MVC controllers and JPA repositories, verify JWT security, and perform integration testing using Testcontainers.
+
+I also learned how to measure code coverage with JaCoCo and automate the testing process using GitHub Actions.
+
+These testing techniques help improve application quality, detect bugs early, and make software easier to maintain and develop.
+
+---
+
+**Project:** Shop Tests – Lab 06  
+**Course:** Software Engineering  
+**Institution:** Institute of Technology of Cambodia
