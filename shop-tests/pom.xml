@@ -14,7 +14,7 @@
   <artifactId>shop-tests</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>shop-tests</name>
-  <description>Lab-06 starter: a small shop application that has no tests yet</description>
+  <description>Lab-06 shop application with unit, slice, and integration tests</description>
 
   <properties>
     <java.version>25</java.version>
@@ -155,6 +155,46 @@
                With the test classpath no database has to be installed to try the application. -->
           <useTestClasspath>true</useTestClasspath>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>**/*IT.java</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>0.8.14</version>
+        <executions>
+          <execution><id>prepare-agent</id><goals><goal>prepare-agent</goal></goals></execution>
+          <execution><id>report</id><phase>verify</phase><goals><goal>report</goal></goals></execution>
+          <execution>
+            <id>check</id><phase>verify</phase><goals><goal>check</goal></goals>
+            <configuration>
+              <rules><rule>
+                <element>BUNDLE</element>
+                <excludes><exclude>**/ShopApplication*</exclude><exclude>**/dto/*</exclude></excludes>
+                <limits><limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.80</minimum></limit></limits>
+              </rule></rules>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

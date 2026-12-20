@@ -126,7 +126,7 @@ class ProductServiceTest {
 
         verifyNoInteractions(prices);
     }
-    
+
     @Test
     void strictStubsDemo() {
         // No unnecessary stubbing: the test only checks its assertion.

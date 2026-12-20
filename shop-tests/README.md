@@ -2,10 +2,10 @@
 
 The starter project of **Lab-06: Testing in Java Web Applications (JUnit, Mockito)**.
 
-It is a small shop application that works, and it has **no tests at all**. Writing them is the lab:
-`src/test` is empty on purpose.
+It is a small shop application with unit and Spring test-slice coverage. The tests live under
+`src/test/java`; shared test configuration and SQL/CSV fixtures live under `src/test/resources`.
 
-> CI status: _add the link to your green GitHub Actions run here (Task 5)._
+> CI: [GitHub Actions workflow](https://github.com/ThyRathanak/se-gic-group4/actions/workflows/ci.yml)
 
 ## What you need
 
@@ -118,7 +118,7 @@ edu.itc.shop
 
 - `src/main/resources/application.yml` holds the real settings and no secret.
 - `src/main/resources/application-dev.yml` is the dev profile of `./mvnw spring-boot:run`.
-- `src/test/resources/application-test.yml` is the **test** profile. You create it in the lab's Setup step.
+- `src/test/resources/application-test.yml` configures the in-memory H2 database and test-only service settings.
 
 ## Notes for the tests (Spring Boot 4)
 

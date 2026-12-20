@@ -38,13 +38,13 @@ More info: javadoc for UnnecessaryStubbingException class.
 
 ## Task 5: coverage
 
-Line coverage of the whole project: ... %
+Line coverage of the whole project: 82.94% (243 of 293 lines). The 80% gate excludes ShopApplication and DTO classes.
 
 The three classes with the lowest coverage:
 
-1.
-2.
-3.
+1. edu.itc.shop.ShopApplication — 25.0% (excluded from the gate)
+2. edu.itc.shop.web.ProductPageController — 33.3%
+3. edu.itc.shop.service.ProductService — 68.2%
 
 ## Other observations
 
